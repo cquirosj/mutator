@@ -5,8 +5,18 @@ ROOT=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 venv_bin() {
   if [ -d "$ROOT/.venv/Scripts" ]; then echo "$ROOT/.venv/Scripts"; else echo "$ROOT/.venv/bin"; fi
 }
+# The first Python 3.11 or later. Windows has no python3, only python and py.
+find_python() {
+  for py in python3 python "py -3"; do
+    if $py -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+      echo "$py"; return 0
+    fi
+  done
+  return 1
+}
 if [ ! -x "$(venv_bin)/python" ]; then
-  python3 -m venv "$ROOT/.venv"
+  PY=$(find_python) || { echo "mutator: needs Python 3.11 or later (python3, python or py -3)" >&2; exit 3; }
+  $PY -m venv "$ROOT/.venv"
   "$(venv_bin)/pip" install -e "$ROOT"
 fi
 # Windows would otherwise read and write text in the legacy code page.
