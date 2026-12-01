@@ -72,6 +72,21 @@ def test_python_command_uses_an_absolute_project_interpreter(tmp_path):
     ]
 
 
+def test_python_command_finds_a_windows_virtualenv(tmp_path):
+    project = tmp_path / "proj"
+    plain = project / "venv" / "Scripts" / "python.exe"
+    _executable(plain)
+    assert _python_command(project)[0] == str(plain.absolute())
+
+    dot = project / ".venv" / "Scripts" / "python.exe"
+    _executable(dot)
+    assert _python_command(project)[0] == str(dot.absolute())
+
+
+def test_python_command_uses_this_interpreter_without_a_virtualenv(tmp_path):
+    assert _python_command(tmp_path)[0] == sys.executable
+
+
 def test_python_command_keeps_the_virtualenv_symlink(tmp_path):
     project = tmp_path / "proj"
     target = project / "real-python"
