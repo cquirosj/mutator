@@ -1,0 +1,636 @@
+{
+ "files": {
+  "/ci/acme/src/Acme.Domain/Billing/Invoice.cs": {
+   "language": "cs",
+   "source": "namespace Acme.Domain.Billing;\n\npublic class Invoice\n{\n    private readonly List<int> _lines = new();\n\n    public Invoice(int first)\n    {\n        if (first > 0) _lines.Add(first);\n    }\n\n    public int Total()\n    {\n        var sum = 0;\n        foreach (var line in _lines)\n        {\n            if (line > 0 && line < 2000)\n                sum += line;\n        }\n        return sum;\n    }\n\n    public string Size => Total() switch\n    {\n        0 => \"empty\",\n        < 100 => \"small\",\n        _ => \"large\",\n    };\n\n    public string Untested(string? name)\n    {\n        return name?.Trim() ?? \"none\";\n    }\n\n    public class Line\n    {\n        public int Amount { get; set; }\n        public bool IsCredit() => Amount < 0;\n    }\n}\n",
+   "mutants": [
+    {
+     "id": "0",
+     "mutatorName": "Block removal mutation",
+     "replacement": "{}",
+     "location": {
+      "start": {
+       "line": 8,
+       "column": 5
+      },
+      "end": {
+       "line": 10,
+       "column": 6
+      }
+     },
+     "status": "Ignored",
+     "statusReason": "Removed by block already covered filter",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "1",
+     "mutatorName": "Equality mutation",
+     "replacement": "first < 0",
+     "location": {
+      "start": {
+       "line": 9,
+       "column": 13
+      },
+      "end": {
+       "line": 9,
+       "column": 22
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ]
+    },
+    {
+     "id": "2",
+     "mutatorName": "Equality mutation",
+     "replacement": "first >= 0",
+     "location": {
+      "start": {
+       "line": 9,
+       "column": 13
+      },
+      "end": {
+       "line": 9,
+       "column": 22
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "3",
+     "mutatorName": "Negate expression",
+     "replacement": "!(first > 0)",
+     "location": {
+      "start": {
+       "line": 9,
+       "column": 13
+      },
+      "end": {
+       "line": 9,
+       "column": 22
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ]
+    },
+    {
+     "id": "4",
+     "mutatorName": "Statement mutation",
+     "replacement": ";",
+     "location": {
+      "start": {
+       "line": 9,
+       "column": 24
+      },
+      "end": {
+       "line": 9,
+       "column": 42
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ]
+    },
+    {
+     "id": "5",
+     "mutatorName": "Block removal mutation",
+     "replacement": "{}",
+     "location": {
+      "start": {
+       "line": 13,
+       "column": 5
+      },
+      "end": {
+       "line": 21,
+       "column": 6
+      }
+     },
+     "status": "Ignored",
+     "statusReason": "Removed by block already covered filter",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "6",
+     "mutatorName": "Block removal mutation",
+     "replacement": "{}",
+     "location": {
+      "start": {
+       "line": 16,
+       "column": 9
+      },
+      "end": {
+       "line": 19,
+       "column": 10
+      }
+     },
+     "status": "Ignored",
+     "statusReason": "Removed by block already covered filter",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "7",
+     "mutatorName": "Logical mutation",
+     "replacement": "line > 0 || line < 2000",
+     "location": {
+      "start": {
+       "line": 17,
+       "column": 17
+      },
+      "end": {
+       "line": 17,
+       "column": 40
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "8",
+     "mutatorName": "Negate expression",
+     "replacement": "!(line > 0 && line < 2000)",
+     "location": {
+      "start": {
+       "line": 17,
+       "column": 17
+      },
+      "end": {
+       "line": 17,
+       "column": 40
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ]
+    },
+    {
+     "id": "9",
+     "mutatorName": "Equality mutation",
+     "replacement": "line < 0",
+     "location": {
+      "start": {
+       "line": 17,
+       "column": 17
+      },
+      "end": {
+       "line": 17,
+       "column": 25
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ]
+    },
+    {
+     "id": "10",
+     "mutatorName": "Equality mutation",
+     "replacement": "line >= 0",
+     "location": {
+      "start": {
+       "line": 17,
+       "column": 17
+      },
+      "end": {
+       "line": 17,
+       "column": 25
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "11",
+     "mutatorName": "Equality mutation",
+     "replacement": "line > 2000",
+     "location": {
+      "start": {
+       "line": 17,
+       "column": 29
+      },
+      "end": {
+       "line": 17,
+       "column": 40
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ]
+    },
+    {
+     "id": "12",
+     "mutatorName": "Equality mutation",
+     "replacement": "line <= 2000",
+     "location": {
+      "start": {
+       "line": 17,
+       "column": 29
+      },
+      "end": {
+       "line": 17,
+       "column": 40
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "13",
+     "mutatorName": "AddAssignmentExpression to SubtractAssignmentExpression mutation",
+     "replacement": "sum -= line",
+     "location": {
+      "start": {
+       "line": 18,
+       "column": 17
+      },
+      "end": {
+       "line": 18,
+       "column": 28
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ],
+     "killedBy": [
+      "40d038ec-a2d1-0a8b-a106-0adff1c50c2b"
+     ]
+    },
+    {
+     "id": "14",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 25,
+       "column": 14
+      },
+      "end": {
+       "line": 25,
+       "column": 21
+      }
+     },
+     "status": "NoCoverage",
+     "statusReason": "Not covered by any test.",
+     "static": false,
+     "coveredBy": [],
+     "killedBy": []
+    },
+    {
+     "id": "15",
+     "mutatorName": "Equality mutation",
+     "replacement": "> 100",
+     "location": {
+      "start": {
+       "line": 26,
+       "column": 9
+      },
+      "end": {
+       "line": 26,
+       "column": 14
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748"
+     ],
+     "killedBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748"
+     ]
+    },
+    {
+     "id": "16",
+     "mutatorName": "Equality mutation",
+     "replacement": "<= 100",
+     "location": {
+      "start": {
+       "line": 26,
+       "column": 9
+      },
+      "end": {
+       "line": 26,
+       "column": 14
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "17",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 26,
+       "column": 18
+      },
+      "end": {
+       "line": 26,
+       "column": 25
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748"
+     ],
+     "killedBy": [
+      "f3062c88-e936-0ab2-1c0b-5204cd2fa748"
+     ]
+    },
+    {
+     "id": "18",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 27,
+       "column": 14
+      },
+      "end": {
+       "line": 27,
+       "column": 21
+      }
+     },
+     "status": "NoCoverage",
+     "statusReason": "Not covered by any test.",
+     "static": false,
+     "coveredBy": [],
+     "killedBy": []
+    },
+    {
+     "id": "19",
+     "mutatorName": "Block removal mutation",
+     "replacement": "{}",
+     "location": {
+      "start": {
+       "line": 31,
+       "column": 5
+      },
+      "end": {
+       "line": 33,
+       "column": 6
+      }
+     },
+     "status": "Ignored",
+     "statusReason": "Removed by block already covered filter",
+     "static": false,
+     "coveredBy": [],
+     "killedBy": []
+    },
+    {
+     "id": "20",
+     "mutatorName": "Null coalescing mutation (remove left)",
+     "replacement": "\"none\"",
+     "location": {
+      "start": {
+       "line": 32,
+       "column": 16
+      },
+      "end": {
+       "line": 32,
+       "column": 38
+      }
+     },
+     "status": "NoCoverage",
+     "statusReason": "Not covered by any test.",
+     "static": false,
+     "coveredBy": [],
+     "killedBy": []
+    },
+    {
+     "id": "21",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 32,
+       "column": 32
+      },
+      "end": {
+       "line": 32,
+       "column": 38
+      }
+     },
+     "status": "NoCoverage",
+     "statusReason": "Not covered by any test.",
+     "static": false,
+     "coveredBy": [],
+     "killedBy": []
+    },
+    {
+     "id": "22",
+     "mutatorName": "Equality mutation",
+     "replacement": "Amount > 0",
+     "location": {
+      "start": {
+       "line": 38,
+       "column": 35
+      },
+      "end": {
+       "line": 38,
+       "column": 45
+      }
+     },
+     "status": "NoCoverage",
+     "statusReason": "Not covered by any test.",
+     "static": false,
+     "coveredBy": [],
+     "killedBy": []
+    },
+    {
+     "id": "23",
+     "mutatorName": "Equality mutation",
+     "replacement": "Amount <= 0",
+     "location": {
+      "start": {
+       "line": 38,
+       "column": 35
+      },
+      "end": {
+       "line": 38,
+       "column": 45
+      }
+     },
+     "status": "NoCoverage",
+     "statusReason": "Not covered by any test.",
+     "static": false,
+     "coveredBy": [],
+     "killedBy": []
+    }
+   ]
+  },
+  "/ci/acme/src/Acme.Domain/Shipping/Parcel.cs": {
+   "language": "cs",
+   "source": "namespace Acme.Domain.Shipping;\n\npublic class Parcel\n{\n    public int Weight { get; init; }\n\n    public bool Heavy() => Weight > 20;\n}\n",
+   "mutants": [
+    {
+     "id": "24",
+     "mutatorName": "Equality mutation",
+     "replacement": "Weight < 20",
+     "location": {
+      "start": {
+       "line": 7,
+       "column": 28
+      },
+      "end": {
+       "line": 7,
+       "column": 39
+      }
+     },
+     "status": "NoCoverage",
+     "statusReason": "Not covered by any test.",
+     "static": false,
+     "coveredBy": [],
+     "killedBy": []
+    },
+    {
+     "id": "25",
+     "mutatorName": "Equality mutation",
+     "replacement": "Weight >= 20",
+     "location": {
+      "start": {
+       "line": 7,
+       "column": 28
+      },
+      "end": {
+       "line": 7,
+       "column": 39
+      }
+     },
+     "status": "NoCoverage",
+     "statusReason": "Not covered by any test.",
+     "static": false,
+     "coveredBy": [],
+     "killedBy": []
+    }
+   ]
+  }
+ },
+ "projectRoot": "/ci/acme/src/Acme.Domain",
+ "schemaVersion": "2",
+ "testFiles": {
+  "/ci/acme/tests/Acme.Domain.Tests/InvoiceTests.cs": {
+   "language": "cs",
+   "source": "using Acme.Domain.Billing;\n\npublic class InvoiceTests\n{\n    [Fact]\n    public void TotalsPositiveLines() => Assert.Equal(5, new Invoice(5).Total());\n\n    [Fact]\n    public void SmallInvoice() => Assert.Equal(\"small\", new Invoice(5).Size);\n}\n",
+   "tests": [
+    {
+     "id": "40d038ec-a2d1-0a8b-a106-0adff1c50c2b",
+     "name": "InvoiceTests.TotalsPositiveLines",
+     "location": {
+      "start": {
+       "line": 5,
+       "column": 5
+      },
+      "end": {
+       "line": 6,
+       "column": 82
+      }
+     }
+    },
+    {
+     "id": "f3062c88-e936-0ab2-1c0b-5204cd2fa748",
+     "name": "InvoiceTests.SmallInvoice",
+     "location": {
+      "start": {
+       "line": 8,
+       "column": 5
+      },
+      "end": {
+       "line": 9,
+       "column": 78
+      }
+     }
+    }
+   ]
+  }
+ },
+ "thresholds": {
+  "high": 80,
+  "low": 60
+ }
+}

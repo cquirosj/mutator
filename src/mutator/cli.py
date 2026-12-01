@@ -8,6 +8,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from mutator import stryker
 from mutator.crapper_link import ensure_crapper
 from mutator.coverage import covered_lines
 from mutator.engine import mutate_file, restore_backups, scan_file
@@ -70,7 +71,8 @@ Usage: mutator [options] [path-or-filter ...]
 
 Discover mutation sites in Clojure, Java, Go, TypeScript, Rust, Python, and Swift,
 run the project's tests against each one, and write `.metrics/mutate` for
-uml-viewer. Namespaces and function names are the ones crapper writes into
+uml-viewer. C# is mutated by Stryker.NET (dotnet stryker); mutator converts its
+report into the same snapshots. Namespaces and function names are the ones crapper writes into
 `.metrics/crap.edn`.
 
 A form id is `defn/<name>` or, for a private operation, `defn-/<name>`.
@@ -117,6 +119,8 @@ Options:
                                 smaller of this limit, the cores, and the
                                 number of selected sites.
   --verbose                     Print each test command and each mutant.
+  --from-stryker <report.json>  Convert a Stryker.NET mutation-report.json you
+                                already have. Stryker is not run.
 
 Arguments:
   path              File or directory to mutate. Test paths are skipped.
@@ -159,6 +163,14 @@ Coverage, when it is produced, uses the same commands as crapper:
 SwiftPM tests are `swift test`. Xcode and iOS tests are `xcodebuild test`.
 iOS runs only on a Mac with Xcode.
 
+C# (.cs) runs `dotnet stryker` once per solution (or test project), with
+-r json -r html -r progress and -O target/stryker/<target>. A file or --changed
+run adds -m <path relative to its .csproj> for each file. --max-workers is
+Stryker's -c. stryker-config.json still applies. --scan, --lines, --mutate-all,
+--since-last-run, --test-command, and the coverage options do not apply to C#.
+Killed and Timeout count as killed, NoCoverage as uncovered; CompileError and
+Ignored are not sites.
+
 A site on a line the report does not mark as hit is uncovered and is not run.
 """
 
@@ -186,6 +198,7 @@ class Options:
     max_workers: int | None = None
     changed: bool = False
     verbose: bool = False
+    from_stryker: str | None = None
 
 
 def _take(args: list[str], index: int, option: str) -> str:
@@ -238,6 +251,10 @@ def parse_args(argv: list[str] | None = None) -> Options:
                 continue
             if arg == "--coverage-command":
                 options.coverage_command = _take(args, index, arg)
+                index += 2
+                continue
+            if arg == "--from-stryker":
+                options.from_stryker = _take(args, index, arg)
                 index += 2
                 continue
             if arg == "--test-command":
@@ -584,6 +601,43 @@ def _mutate_files(options: Options, root: Path, files: list[Path]) -> int:
     return _finish(baseline_failed, survived)
 
 
+def _combined(codes: list[int]) -> int:
+    for code in (2, 3):
+        if code in codes:
+            return code
+    return next((code for code in codes if code != 0), 0)
+
+
+def _whole_tree(options: Options) -> bool:
+    return not (options.positionals or options.changed or options.source_roots)
+
+
+def _mutate_csharp(options: Options, root: Path, files: list[Path]) -> int:
+    runner = CommandRunner(verbose=options.verbose)
+    return stryker.mutate_csharp(
+        root, files, runner, whole_tree=_whole_tree(options), max_workers=options.max_workers
+    )
+
+
+def _scan_all(options: Options, root: Path, others: list[Path], csharp: list[Path]) -> int:
+    if csharp:
+        print(
+            f"Skipping {len(csharp)} C# file(s): --scan does not list C# sites. "
+            "Stryker.NET finds them when it runs.",
+            file=sys.stderr,
+        )
+    return _scan(options, root, others)
+
+
+def _mutate_all(options: Options, root: Path, others: list[Path], csharp: list[Path]) -> int:
+    codes = []
+    if others:
+        codes.append(_mutate_files(options, root, others))
+    if csharp:
+        codes.append(_mutate_csharp(options, root, csharp))
+    return _combined(codes)
+
+
 def run(argv: list[str] | None = None) -> int:
     options = parse_args(argv)
     if options.action == "help":
@@ -593,6 +647,8 @@ def run(argv: list[str] | None = None) -> int:
         print(missing, file=sys.stderr)
         return 2
     root = options.project_root.resolve()
+    if options.from_stryker:
+        return stryker.convert_existing(root, Path(options.from_stryker))
     try:
         files = select_files(options)
     except GitStatusError as exc:
@@ -601,14 +657,26 @@ def run(argv: list[str] | None = None) -> int:
     if not files:
         print("No source files to mutate.")
         return 0
+    return _run_files(options, root, files)
+
+
+def _split_csharp(files: list[Path]) -> tuple[list[Path], list[Path]]:
+    """C# goes to Stryker.NET, which measures its own coverage."""
+
+    csharp = [path for path in files if path.suffix == ".cs"]
+    return [path for path in files if path.suffix != ".cs"], csharp
+
+
+def _run_files(options: Options, root: Path, files: list[Path]) -> int:
+    others, csharp = _split_csharp(files)
     if not options.scan:
         _restore(root)
-    coverage = _prepare_coverage(options, root, files)
+    coverage = _prepare_coverage(options, root, others) if others else 0
     if coverage != 0:
         return coverage
     if options.scan:
-        return _scan(options, root, files)
-    return _mutate_files(options, root, files)
+        return _scan_all(options, root, others, csharp)
+    return _mutate_all(options, root, others, csharp)
 
 
 def main(argv: list[str] | None = None) -> None:

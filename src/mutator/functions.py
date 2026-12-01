@@ -50,6 +50,16 @@ def _swift_private(header: str) -> bool:
     return re.search(r"\b(?:fileprivate|private)\b", header) is not None
 
 
+_CSHARP_ACCESS = re.compile(r"\b(?:public|internal|protected)\b")
+
+
+def _csharp_private(header: str) -> bool:
+    """C# members are private unless a modifier says otherwise. The body is not read."""
+
+    signature = re.split(r"\{|=>", header, maxsplit=1)[0]
+    return _CSHARP_ACCESS.search(signature) is None
+
+
 def is_private(language: str, name: str, source: str, start: int, end: int) -> bool:
     """True when uml-viewer should treat the operation as private."""
 
@@ -68,6 +78,8 @@ def is_private(language: str, name: str, source: str, start: int, end: int) -> b
         return _typescript_private(name, header)
     if language == "swift":
         return _swift_private(header)
+    if language == "csharp":
+        return _csharp_private(header)
     return False
 
 

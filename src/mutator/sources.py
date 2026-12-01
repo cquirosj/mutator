@@ -46,6 +46,15 @@ def _swift_test_relative(relative: Path) -> bool:
     return any(part.endswith("Tests") for part in relative.parts[:-1])
 
 
+def _csharp_test_relative(relative: Path, crapper) -> bool:
+    """A file in a C# test project (`Acme.Tests/`, `Acme.UnitTests/`, ...), crapper's rule."""
+
+    if relative.suffix != ".cs":
+        return False
+    check = getattr(crapper.discover, "_csharp_test", None)
+    return bool(check and check(relative))
+
+
 def _relative_to(path: Path, root: Path) -> Path | None:
     try:
         return path.resolve().relative_to(root.resolve())
@@ -63,7 +72,7 @@ def is_mutable_source(path: Path, root: Path, crapper) -> bool:
         return False
     if is_test_path(relative, set(crapper.discover.TEST_DIRS)):
         return False
-    if _swift_test_relative(relative):
+    if _swift_test_relative(relative) or _csharp_test_relative(relative, crapper):
         return False
     return not crapper.discover.is_test_file(path.name)
 
@@ -75,6 +84,8 @@ def is_skipped_test(path: Path, root: Path, crapper) -> bool:
     if relative is not None and is_test_path(relative, set(crapper.discover.TEST_DIRS)):
         return True
     if relative is not None and _swift_test_relative(relative):
+        return True
+    if relative is not None and _csharp_test_relative(relative, crapper):
         return True
     return crapper.discover.is_test_file(path.name)
 
