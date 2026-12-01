@@ -1,6 +1,9 @@
+import subprocess
 import sys
 
-from mutator.runner import CommandRunner, _clojure_command, _python_command, nearest
+import pytest
+
+from mutator.runner import CommandRunner, _clojure_command, _kill_tree, _python_command, nearest
 from mutator.runner import test_plan as plan_command
 
 
@@ -98,6 +101,7 @@ def test_python_command_keeps_the_virtualenv_symlink(tmp_path):
     assert _python_command(project) == [str(link.absolute()), "-m", "pytest"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no execute permission bit")
 def test_python_command_falls_back_when_the_virtualenv_cannot_run(tmp_path):
     project = tmp_path / "proj"
     binary = project / ".venv" / "bin" / "python"
@@ -146,7 +150,8 @@ def test_a_go_package_path_is_one_argument(tmp_path):
     command, directory = plan_command(root, source, "go", None)
     assert command == ["go", "test", "-count=1", "./a;echo no"]
     assert directory == root
-    echoed = CommandRunner().run(["/bin/echo", command[-1]], directory, None)
+    echo = [sys.executable, "-c", "import sys; print(sys.argv[1])", command[-1]]
+    echoed = CommandRunner().run(echo, directory, None)
     assert echoed.code == 0
     assert echoed.output.strip() == "./a;echo no"
 
@@ -164,7 +169,27 @@ def test_a_worker_overlay_is_imported_ahead_of_the_environment(tmp_path):
     worker = tmp_path / "target" / "mutation-workers" / "run-1" / "worker-0"
     (worker / "src").mkdir(parents=True)
     (worker / "src" / "demo.py").write_text("VALUE = 'worker'\n", encoding="utf-8")
-    command = f"{sys.executable} -c 'import demo; print(demo.VALUE)'"
+    # Double quotes, so the same command works in sh and in cmd.exe.
+    command = f'"{sys.executable}" -c "import demo; print(demo.VALUE)"'
     result = CommandRunner().run(command, worker, 5)
     assert result.code == 0
     assert result.output.strip() == "worker"
+
+
+def test_a_timed_out_command_is_stopped(tmp_path):
+    result = CommandRunner().run([sys.executable, "-c", "import time; time.sleep(30)"], tmp_path, 0.5)
+    assert result.timed_out is True
+    assert result.code == 124
+    assert result.seconds < 10
+
+
+def test_windows_kills_the_whole_process_tree(monkeypatch):
+    calls = []
+    monkeypatch.setattr("mutator.runner.subprocess.run", lambda *args, **kwargs: calls.append((args, kwargs)))
+    _kill_tree(4321, windows=True)
+    assert calls == [
+        (
+            (["taskkill", "/F", "/T", "/PID", "4321"],),
+            {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "check": False},
+        )
+    ]

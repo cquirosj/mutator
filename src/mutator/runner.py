@@ -97,7 +97,7 @@ class CommandRunner:
                 shell=isinstance(command, str),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
-                start_new_session=True,
+                start_new_session=True,  # POSIX only; Windows ignores it
                 text=True,
                 env=environment,
             )
@@ -109,12 +109,30 @@ class CommandRunner:
             code = process.returncode if process.returncode is not None else 1
             timed_out = False
         except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
+            _kill_tree(process.pid)
             output, _err = process.communicate()
             code = 124
             timed_out = True
         seconds = time.monotonic() - started
         return CommandResult(code=code, timed_out=timed_out, seconds=seconds, output=output or "")
+
+
+def _kill_tree(pid: int, windows: bool = os.name == "nt") -> None:
+    """Kill a timed-out command and every process it started.
+
+    On POSIX the command leads its own session, so its process group goes.
+    Windows has no process groups or SIGKILL; taskkill /T ends the tree.
+    """
+
+    if windows:
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(pid)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    else:
+        os.killpg(pid, signal.SIGKILL)
 
 
 def nearest(start: Path, marker: str, stop: Path) -> Path | None:

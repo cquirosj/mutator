@@ -144,7 +144,7 @@ Stryker's own `--since` is not used. In solution mode it treats the whole soluti
 
 ## Tests and coverage
 
-The baseline command has to pass before any mutant runs. A mutant's timeout is ten times that baseline, and at least two seconds. `--timeout-factor` changes the multiple. `--test-command` replaces the default. Defaults:
+The baseline command has to pass before any mutant runs. A mutant's timeout is ten times that baseline, and at least two seconds. `--timeout-factor` changes the multiple. `--test-command` replaces the default. It runs in the platform's shell: `sh` on macOS and Linux, `cmd.exe` on Windows, even from Git Bash, so quote arguments with double quotes there. A timed-out command is killed with every process it started. Defaults:
 
 | Language | Command | Where |
 | --- | --- | --- |
