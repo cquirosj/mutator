@@ -157,7 +157,7 @@ def test_swift_test_files_are_skipped_and_production_sources_are_kept(tmp_path, 
     captured = capsys.readouterr()
     assert chosen == [source.resolve()]
     assert "Skipping test file" in captured.err
-    assert "Tests/DemoTests/Box.swift" in captured.err
+    assert str(Path("Tests/DemoTests/Box.swift")) in captured.err
     assert "BoxTests.swift" in captured.err
 
 
@@ -345,6 +345,10 @@ def test_a_worker_does_not_share_swift_build_directories(tmp_path):
     assert copy.is_file() and not copy.is_symlink()
 
 
+# The stub programs are #!/bin/sh and #!/usr/bin/env python3 scripts, which Windows cannot run.
+runs_stubs = pytest.mark.skipif(os.name == "nt", reason="the stub programs are shebang scripts")
+
+
 def _fake_tool(directory: Path, name: str, log: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     script = directory / name
@@ -359,6 +363,7 @@ def _fake_tool(directory: Path, name: str, log: Path) -> None:
     script.chmod(0o755)
 
 
+@runs_stubs
 def test_a_run_invokes_swift_test_and_xcodebuild_with_the_destination(tmp_path, monkeypatch):
     bin_dir = tmp_path / "bin"
     swift_log = tmp_path / "swift.log"
@@ -538,6 +543,7 @@ def _assert_worker_saw_the_mutant(output: str, log_text: str, source: Path) -> N
     assert source.read_text(encoding="utf-8") == _IOS_BODY
 
 
+@runs_stubs
 def test_xcodebuild_compiles_the_mutant_in_the_worker(tmp_path, monkeypatch, capsys):
     bin_dir = tmp_path / "bin"
     log = tmp_path / "xcode.log"
@@ -571,6 +577,7 @@ def test_xcodebuild_compiles_the_mutant_in_the_worker(tmp_path, monkeypatch, cap
     assert ":survived" in snapshot
 
 
+@runs_stubs
 def test_xcodebuild_workspace_compiles_the_mutant_in_the_worker(tmp_path, monkeypatch, capsys):
     bin_dir = tmp_path / "bin"
     log = tmp_path / "xcode.log"
@@ -595,6 +602,7 @@ def test_xcodebuild_workspace_compiles_the_mutant_in_the_worker(tmp_path, monkey
     assert ":survived" in snapshot
 
 
+@runs_stubs
 def test_a_failing_xcodebuild_baseline_records_no_kills(tmp_path, monkeypatch, capsys):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -613,6 +621,7 @@ def test_a_failing_xcodebuild_baseline_records_no_kills(tmp_path, monkeypatch, c
     assert not (root / ".metrics" / "mutate").exists()
 
 
+@runs_stubs
 def test_a_compiling_mutant_survives_when_the_worker_catalog_is_real(tmp_path, monkeypatch, capsys):
     bin_dir = tmp_path / "bin"
     log = tmp_path / "xcode.log"
@@ -660,6 +669,7 @@ def _worker_only_failure(bin_dir: Path, body: str) -> None:
     tool.chmod(0o755)
 
 
+@runs_stubs
 def test_an_unmutated_worker_build_failure_is_not_a_kill(tmp_path, monkeypatch, capsys):
     bin_dir = tmp_path / "bin"
     _worker_only_failure(
@@ -687,6 +697,7 @@ def test_an_unmutated_worker_build_failure_is_not_a_kill(tmp_path, monkeypatch, 
     assert not (root / ".metrics" / "mutate").exists()
 
 
+@runs_stubs
 def test_an_unmutated_worker_build_failure_without_output_is_not_a_kill(
     tmp_path, monkeypatch, capsys
 ):
