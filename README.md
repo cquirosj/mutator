@@ -1,6 +1,6 @@
 # mutator
 
-Mutation testing for Clojure, Java, Go, TypeScript, Rust, Python, and Swift. One run detects the language of each source file, applies that language's mutation rules, and writes the snapshot [uml-viewer](https://github.com/unclebob/uml-viewer) already reads.
+Mutation testing for Clojure, Java, Go, TypeScript, Rust, Python, Swift, and C#. One run detects the language of each source file, applies that language's mutation rules, and writes the snapshot [uml-viewer](https://github.com/unclebob/uml-viewer) already reads.
 
 Clojure follows [clj-mutate](https://github.com/unclebob/clj-mutate). Go follows [mutate4go](https://github.com/unclebob/mutate4go). Java follows [mutate4java](https://github.com/unclebob/mutate4java). TypeScript, Rust, and Python use the same decisions as Java, spelled in that language. Function names and namespaces come from [crapper](https://github.com/unclebob/crapper), which is what uml-viewer joins to `.metrics/crap.edn`.
 
@@ -104,6 +104,43 @@ Tokens inside strings, comments, and quoted Clojure forms are left alone. A repl
 | Swift | the Java set, plus `===`/`!==` and `??` to `||`. A boolean condition of `if`, `guard`, `while`, or `repeat-while` is wrapped in `!()`. Comma-separated conditions are each negated. A `let` or `var` binding is not. Logical `!` and unary `-` are deleted. Force-unwrap `!` is left alone. Statements and `return`s are not deleted; the other languages do not delete them either. |
 
 Swift does not mutate `?.`. The `?` on an optional type is not an operator. `if case` is not split by the grammar crapper uses, so that statement contributes no sites.
+
+## C# through Stryker.NET
+
+mutator does not mutate C# itself. For `.cs` files it runs [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/), the mutation tool .NET developers already use, and converts Stryker's JSON report into the same `.metrics/mutate/<namespace>.edn` snapshots. Each mutant belongs to the crapper function whose span holds its start, so namespaces and form ids match `.metrics/crap.edn`.
+
+Install Stryker once per repository (or with `-g`, once per machine):
+
+```bash
+dotnet new tool-manifest   # if the repository has no .config/dotnet-tools.json yet
+dotnet tool install dotnet-stryker
+```
+
+Then run mutator as usual:
+
+```bash
+./mutator                                    # every C# file: Stryker on the whole solution
+./mutator src/Acme.Domain/Billing/Invoice.cs  # Stryker limited to this file
+./mutator --changed                          # Stryker limited to the changed files
+./mutator --from-stryker StrykerOutput/2026-11-30/reports/mutation-report.json
+```
+
+mutator runs `dotnet stryker` once per solution, the nearest `.sln` or `.slnx` above the C# files, or once per test project when there is no solution, with `-r json -r html -r progress -O target/stryker/<target>`. A file or `--changed` run adds `-m <path relative to its .csproj>` for each file; Stryker matches `--mutate` globs against the project directory. `--max-workers` becomes Stryker's `-c`. Your `stryker-config.json` still applies, so mutation levels, ignored mutations, thresholds, and the test runner are set the Stryker way. Stryker's HTML report is under `target/stryker/<target>/reports/`.
+
+`--from-stryker` converts a report you produced yourself, for example in CI with your own options. Every project source in the report is converted.
+
+| Stryker status | mutator |
+| --- | --- |
+| Killed, Timeout | killed |
+| Survived | survived |
+| NoCoverage | uncovered |
+| Ignored, CompileError, RuntimeError, Pending | not a site |
+
+A mutant that does not compile is not counted, as in Stryker's own score. mutator counts it as killed in the other languages. Stryker's operators are its own (Standard level by default), not the Java set below. A C# member with no `public`, `internal`, or `protected` modifier is private (`defn-/`), C#'s default.
+
+When Stryker writes no report (it is not installed, the build fails, or the initial test run fails), the run exits `2` and prints the end of Stryker's output. `--scan`, `--lines`, `--mutate-all`, `--since-last-run`, `--test-command`, and the coverage options do not apply to C#: Stryker selects and measures mutants itself and reruns every mutant of a selected file.
+
+Stryker's own `--since` is not used. In solution mode it treats the whole solution directory as test code, so every change looks like a test change and every mutant is ignored; `--mutate` globs do the same job.
 
 ## Tests and coverage
 
