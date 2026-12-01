@@ -1,9 +1,14 @@
 #!/bin/sh
 # Run the mutation tool, creating a local virtualenv on first use.
 ROOT=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
-PY="$ROOT/.venv/bin/python"
-if [ ! -x "$PY" ]; then
+# Windows virtualenvs keep their executables in Scripts, the others in bin.
+venv_bin() {
+  if [ -d "$ROOT/.venv/Scripts" ]; then echo "$ROOT/.venv/Scripts"; else echo "$ROOT/.venv/bin"; fi
+}
+if [ ! -x "$(venv_bin)/python" ]; then
   python3 -m venv "$ROOT/.venv"
-  "$ROOT/.venv/bin/pip" install -e "$ROOT"
+  "$(venv_bin)/pip" install -e "$ROOT"
 fi
-exec "$PY" -m mutator "$@"
+# Windows would otherwise read and write text in the legacy code page.
+export PYTHONUTF8=1
+exec "$(venv_bin)/python" -m mutator "$@"
