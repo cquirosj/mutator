@@ -252,8 +252,24 @@ def mutate_csharp(
     globs = [] if whole_tree else mutate_globs(files)
     reports = [_run_target(root, target, runner, globs, max_workers) for target in targets]
     found = [report for report in reports if report is not None]
-    forms, written = convert_report(root, merge_reports(found), None if whole_tree else files)
-    return _finish(forms, written, failed=len(found) < len(reports))
+    merged = merge_reports(found)
+    forms, written = convert_report(root, merged, None if whole_tree else files)
+    missing = [] if whole_tree or len(found) < len(reports) else _not_mutated(files, merged)
+    return _finish(forms, written, failed=len(found) < len(reports) or bool(missing))
+
+
+def _not_mutated(files: list[Path], merged: dict[str, dict]) -> list[Path]:
+    """Named files no report holds: Stryker mutated another project. Each is printed."""
+
+    reported = {Path(path).resolve() for path in merged}
+    missing = [path for path in files if path.resolve() not in reported]
+    for path in missing:
+        print(
+            f"Stryker.NET did not mutate {path}: its project was not the one under test. "
+            'Name it in a stryker-config.json next to the solution: {"stryker-config": {"project": "<name>.csproj"}}.',
+            file=sys.stderr,
+        )
+    return missing
 
 
 def convert_existing(root: Path, report: Path) -> int:
