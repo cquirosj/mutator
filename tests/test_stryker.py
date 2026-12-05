@@ -248,6 +248,26 @@ def test_stryker_that_writes_no_report_fails_like_a_baseline(tmp_path, monkeypat
     assert not (root / ".metrics/mutate").exists()
 
 
+def test_a_named_file_stryker_did_not_mutate_fails_and_says_which(tmp_path, monkeypatch, capsys):
+    root, report = _project(tmp_path)
+    label = root / "src/Acme.Domain/Shipping/Label.cs"
+    label.write_text("namespace Acme.Domain.Shipping { public class Label { } }\n", encoding="utf-8")
+    FakeRunner.calls, FakeRunner.report, FakeRunner.code = [], report, 0
+    monkeypatch.setattr(cli, "CommandRunner", FakeRunner)
+    assert cli.run(["--root", str(root), str(label)]) == 2
+    err = capsys.readouterr().err
+    assert "src/Acme.Domain/Shipping/Label.cs" in err
+    assert "stryker-config.json" in err
+
+
+def test_without_a_report_a_named_file_is_blamed_on_the_run_not_the_project(tmp_path, monkeypatch, capsys):
+    root, _ = _project(tmp_path)
+    FakeRunner.calls, FakeRunner.report, FakeRunner.code = [], None, 1
+    monkeypatch.setattr(cli, "CommandRunner", FakeRunner)
+    assert cli.run(["--root", str(root), str(root / PARCEL)]) == 2
+    assert "did not mutate" not in capsys.readouterr().err
+
+
 def test_scan_does_not_list_csharp_sites(tmp_path, capsys):
     root, _ = _project(tmp_path)
     assert cli.run(["--root", str(root), "--scan"]) == 0

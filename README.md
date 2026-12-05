@@ -138,7 +138,7 @@ mutator runs `dotnet stryker` once per solution, the nearest `.sln` or `.slnx` a
 
 A mutant that does not compile is not counted, as in Stryker's own score. mutator counts it as killed in the other languages. Stryker's operators are its own (Standard level by default), not the Java set below. A C# member with no `public`, `internal`, or `protected` modifier is private (`defn-/`), C#'s default.
 
-When Stryker writes no report (it is not installed, the build fails, or the initial test run fails), the run exits `2` and prints the end of Stryker's output. `--scan`, `--lines`, `--mutate-all`, `--since-last-run`, `--test-command`, and the coverage options do not apply to C#: Stryker selects and measures mutants itself and reruns every mutant of a selected file.
+When Stryker writes no report (it is not installed, the build fails, or the initial test run fails), the run exits `2` and prints the end of Stryker's output. When a file you named is in no report, because Stryker took another project as the one under test (a test project that reaches two projects), the run exits `2` and names the file; set `project` in a `stryker-config.json` next to the solution. `--scan`, `--lines`, `--mutate-all`, `--since-last-run`, `--test-command`, and the coverage options do not apply to C#: Stryker selects and measures mutants itself and reruns every mutant of a selected file.
 
 Stryker's own `--since` is not used. In solution mode it treats the whole solution directory as test code, so every change looks like a test change and every mutant is ignored; `--mutate` globs do the same job.
 
