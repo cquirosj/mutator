@@ -1,5 +1,6 @@
 #!/bin/sh
-# Run the mutation tool, creating a local virtualenv on first use.
+# Run the mutation tool in a local virtualenv, built on first use and
+# reinstalled whenever pyproject.toml changes.
 ROOT=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 # Windows virtualenvs keep their executables in Scripts, the others in bin.
 venv_bin() {
@@ -17,7 +18,11 @@ find_python() {
 if [ ! -x "$(venv_bin)/python" ]; then
   PY=$(find_python) || { echo "mutator: needs Python 3.11 or later (python3, python or py -3)" >&2; exit 3; }
   $PY -m venv "$ROOT/.venv"
-  "$(venv_bin)/pip" install -e "$ROOT"
+fi
+# An update can change the dependencies; an existing virtualenv keeps the old ones.
+INSTALLED="$ROOT/.venv/pyproject.installed.toml"
+if ! cmp -s "$ROOT/pyproject.toml" "$INSTALLED"; then
+  "$(venv_bin)/pip" install -e "$ROOT" && cp "$ROOT/pyproject.toml" "$INSTALLED"
 fi
 # Windows would otherwise read and write text in the legacy code page.
 export PYTHONUTF8=1
