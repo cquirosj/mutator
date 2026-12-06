@@ -9,6 +9,7 @@ from mutator.runner import CommandResult
 from mutator.edn import dumps, loads
 from mutator.functions import form_digests
 from mutator.metrics import snapshot_path
+from links import linked
 from mutator.workers import create_workers, delete_tree, importers_of, new_run_dir, worker_count
 
 
@@ -194,13 +195,13 @@ def test_workers_keep_a_private_copy_and_link_the_rest(tmp_path):
         for worker in workers:
             private = worker / "src" / "demo.py"
             assert private.is_file()
-            assert not private.is_symlink()
+            assert not linked(private)
             assert private.read_bytes() == original
-            assert (worker / "src" / "other.py").is_symlink()
-            assert (worker / "tests").is_symlink()
+            assert linked(worker / "src" / "other.py")
+            assert linked(worker / "tests")
             assert (worker / "tests" / "keep.txt").read_text(encoding="utf-8") == "keep"
             assert (worker / "pyproject.toml").is_file()
-            assert not (worker / "pyproject.toml").is_symlink()
+            assert not linked(worker / "pyproject.toml")
         (workers[0] / "src" / "demo.py").write_text("changed\n", encoding="utf-8")
         assert workers[1].joinpath("src/demo.py").read_bytes() == original
         assert source.read_bytes() == original
@@ -236,10 +237,10 @@ def test_node_imports_the_worker_copy_through_a_relative_specifier(tmp_path):
         for relative in ("src/find.test.mjs", "src/main.mjs", "src/app.test.mjs", "tests/use.mjs"):
             copied = worker / relative
             assert copied.is_file()
-            assert not copied.is_symlink()
-        assert (worker / "src" / "notes.mjs").is_symlink()
-        assert not (worker / "tests").is_symlink()
-        assert (worker / "tests" / "other.test.mjs").is_symlink()
+            assert not linked(copied)
+        assert linked(worker / "src" / "notes.mjs")
+        assert not linked(worker / "tests")
+        assert linked(worker / "tests" / "other.test.mjs")
         if shutil.which("node"):
             for script in ("src/find.test.mjs", "tests/use.mjs"):
                 completed = subprocess.run(
@@ -360,7 +361,7 @@ def test_importers_keep_queries_hashes_bare_specifiers_and_nesting(tmp_path):
     try:
         worker = create_workers(base, tmp_path, "src/find.mjs", original, 1)[0]
         nested_dir = worker / "src" / "nested"
-        assert nested_dir.is_dir() and not nested_dir.is_symlink()
+        assert nested_dir.is_dir() and not linked(nested_dir)
         for relative in (
             "src/plain.mjs",
             "src/typed.mjs",
@@ -370,7 +371,7 @@ def test_importers_keep_queries_hashes_bare_specifiers_and_nesting(tmp_path):
         ):
             copied = worker / relative
             assert copied.is_file()
-            assert not copied.is_symlink()
+            assert not linked(copied)
         assert not (worker / ".git").exists()
         assert escape.read_text(encoding="utf-8").startswith("import")
     finally:

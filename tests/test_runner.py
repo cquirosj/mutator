@@ -6,6 +6,8 @@ import pytest
 from mutator.runner import CommandRunner, _clojure_command, _kill_tree, _python_command, nearest
 from mutator.runner import test_plan as plan_command
 
+from links import can_symlink
+
 
 def test_nearest_walks_up_to_the_marker(tmp_path):
     root = tmp_path / "proj"
@@ -91,6 +93,8 @@ def test_python_command_uses_this_interpreter_without_a_virtualenv(tmp_path):
 
 
 def test_python_command_keeps_the_virtualenv_symlink(tmp_path):
+    if not can_symlink(tmp_path):
+        pytest.skip("a POSIX virtualenv's symlinked python; this Windows cannot create symlinks")
     project = tmp_path / "proj"
     target = project / "real-python"
     _executable(target)
