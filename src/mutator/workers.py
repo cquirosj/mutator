@@ -1,5 +1,8 @@
 """Run mutants in symlink overlays, the way clj-mutate runs its workers.
 
+Without the symlink privilege on Windows, a directory is linked with a
+junction and a file with a hard link instead.
+
 Each worker is a directory under target/mutation-workers. Project files are
 linked in. An Xcode project, workspace, or asset catalog is copied instead.
 xcodebuild realpaths a project symlink and would compile the original tree.
@@ -13,6 +16,8 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
+import stat
 import sys
 import time
 import uuid
@@ -94,11 +99,54 @@ def new_run_dir(root: Path) -> Path:
     return directory
 
 
+# Windows creates a symlink only with Developer Mode or an elevated process.
+_PRIVILEGE_NOT_HELD = 1314
+
+
+def is_link(path: Path) -> bool:
+    """A symlink, or the directory junction Windows gets instead of one.
+
+    Code that walks or writes a worker must not go through either: both lead
+    into the real project.
+    """
+
+    if path.is_symlink():
+        return True
+    try:
+        return os.lstat(path).st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+    except (OSError, AttributeError):
+        return False
+
+
 def symlink(link: Path, target: Path) -> None:
     link.parent.mkdir(parents=True, exist_ok=True)
-    if link.is_symlink() or link.exists():
+    if is_link(link) or link.exists():
         link.unlink()
-    link.symlink_to(target.resolve())
+    real = target.resolve()
+    try:
+        link.symlink_to(real, target_is_directory=real.is_dir())
+    except OSError as error:
+        if getattr(error, "winerror", None) != _PRIVILEGE_NOT_HELD:
+            raise
+        _link_without_privilege(link, real)
+
+
+def _link_without_privilege(link: Path, real: Path) -> None:
+    """A junction for a directory, a hard link for a file: neither needs the privilege.
+
+    A hard link fails across volumes; the file is copied then. Neither is
+    written through: the file under test and its importers are private copies.
+    """
+
+    if real.is_dir():
+        import _winapi
+
+        _winapi.CreateJunction(str(real), str(link))
+        return
+    try:
+        os.link(real, link)
+    except OSError:
+        shutil.copy2(real, link)
 
 
 def delete_tree(path: Path, attempts: int = 20, sleep=time.sleep) -> None:
@@ -123,7 +171,7 @@ def delete_tree(path: Path, attempts: int = 20, sleep=time.sleep) -> None:
 
 
 def _delete_once(path: Path) -> None:
-    if path.is_symlink():
+    if is_link(path):
         path.unlink(missing_ok=True)
         return
     if not path.exists():
@@ -180,7 +228,7 @@ def _link_children(worker_dir: Path, real_dir: Path, skip: set[str]) -> None:
         if child.name in skip or child.name in SKIP_LINK:
             continue
         destination = worker_dir / child.name
-        if destination.exists() or destination.is_symlink():
+        if destination.exists() or is_link(destination):
             continue
         if _copied_bundle(child):
             _copy_bundle(child, destination)
@@ -300,16 +348,17 @@ def _copy_importer(worker: Path, root: Path, relative: str) -> None:
     for segment in relative.split("/")[:-1]:
         real = real / segment
         current = current / segment
-        if current.is_symlink():
+        if is_link(current):
             _expand_directory(current, real)
         elif not current.exists():
             current.mkdir()
     destination = worker / relative
-    if destination.is_symlink():
+    original = root / relative
+    if is_link(destination) or (destination.is_file() and os.path.samefile(destination, original)):
         destination.unlink()
     elif destination.exists():
         return
-    destination.write_bytes((root / relative).read_bytes())
+    destination.write_bytes(original.read_bytes())
 
 
 def _overlay(worker: Path, root: Path, relative: str, original: bytes) -> None:

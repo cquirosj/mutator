@@ -10,6 +10,9 @@ import pytest
 from mutator.cli import parse_args, run, select_files
 from mutator.functions import sites_in_file
 from mutator.runner import test_plan as plan_command
+from mutator.workers import symlink
+
+from links import linked
 
 SOURCE = """func place(x: Int, ready: Bool, name: String?) -> Int {
     guard x > 0, ready else { return 0 }
@@ -276,11 +279,11 @@ def test_a_worker_copies_an_xcode_bundle_and_links_a_file_with_that_suffix(tmp_p
         new_run_dir(root), root, "App/ContentView.swift", source.read_bytes(), 1
     )[0]
     bundle = worker / "App.xcodeproj"
-    assert bundle.is_dir() and not bundle.is_symlink()
+    assert bundle.is_dir() and not linked(bundle)
     assert (bundle / "project.pbxproj").read_text(encoding="utf-8").startswith("path =")
-    linked = worker / "Notes.xcodeproj"
-    assert linked.is_symlink()
-    assert linked.read_text(encoding="utf-8") == "not a bundle\n"
+    project_link = worker / "Notes.xcodeproj"
+    assert linked(project_link)
+    assert project_link.read_text(encoding="utf-8") == "not a bundle\n"
 
 
 def test_a_worker_copies_an_asset_catalog_and_keeps_safe_links(tmp_path):
@@ -293,7 +296,7 @@ def test_a_worker_copies_an_asset_catalog_and_keeps_safe_links(tmp_path):
     _write(shared / "AppIcon.png", "png-bytes")
     catalog = root / "DungeonDoor" / "Assets.xcassets"
     _write(catalog / "AccentColor.colorset" / "Contents.json", '{"color":"accent"}\n')
-    (catalog / "AppIcon.appiconset").symlink_to(shared)
+    symlink(catalog / "AppIcon.appiconset", shared)
     _write(root / "DungeonDoor" / "Core" / "Other.swift", "func other() -> Int { 2 }\n")
     _write(root / "DungeonDoor" / "Notes.xcassets", "not a catalog\n")
     _write(root / "DungeonDoor" / "Preview" / "readme.txt", "preview\n")
@@ -308,22 +311,22 @@ def test_a_worker_copies_an_asset_catalog_and_keeps_safe_links(tmp_path):
     copied = worker / "DungeonDoor" / "Assets.xcassets"
     icon = copied / "AppIcon.appiconset" / "AppIcon.png"
     accent = copied / "AccentColor.colorset" / "Contents.json"
-    assert copied.is_dir() and not copied.is_symlink()
+    assert copied.is_dir() and not linked(copied)
     assert (copied / "AppIcon.appiconset").is_dir()
-    assert not (copied / "AppIcon.appiconset").is_symlink()
-    assert icon.is_file() and not icon.is_symlink()
+    assert not linked(copied / "AppIcon.appiconset")
+    assert icon.is_file() and not linked(icon)
     assert icon.read_text(encoding="utf-8") == "png-bytes"
-    assert accent.is_file() and not accent.is_symlink()
+    assert accent.is_file() and not linked(accent)
     assert accent.read_text(encoding="utf-8") == '{"color":"accent"}\n'
     core = worker / "DungeonDoor" / "Core"
     other = core / "Other.swift"
-    assert core.is_dir() and not core.is_symlink()
-    assert other.is_symlink()
+    assert core.is_dir() and not linked(core)
+    assert linked(other)
     assert other.read_text(encoding="utf-8").startswith("func other")
-    assert (worker / "DungeonDoor" / "Notes.xcassets").is_symlink()
-    assert (worker / "DungeonDoor" / "Preview").is_symlink()
-    assert (worker / "Docs").is_symlink()
-    assert (catalog / "AppIcon.appiconset").is_symlink()
+    assert linked(worker / "DungeonDoor" / "Notes.xcassets")
+    assert linked(worker / "DungeonDoor" / "Preview")
+    assert linked(worker / "Docs")
+    assert linked(catalog / "AppIcon.appiconset")
     assert (shared / "AppIcon.png").read_text(encoding="utf-8") == "png-bytes"
 
 
@@ -342,7 +345,7 @@ def test_a_worker_does_not_share_swift_build_directories(tmp_path):
         assert not (worker / name).exists()
     assert (worker / "Package.swift").is_file()
     copy = worker / "Sources" / "Demo" / "Box.swift"
-    assert copy.is_file() and not copy.is_symlink()
+    assert copy.is_file() and not linked(copy)
 
 
 # The stub programs are #!/bin/sh and #!/usr/bin/env python3 scripts, which Windows cannot run.
@@ -659,7 +662,7 @@ def test_a_compiling_mutant_survives_when_the_worker_catalog_is_real(tmp_path, m
     assert "broken 0" in text
     assert "broken 1" not in text
     assert source.read_text(encoding="utf-8") == _IOS_BODY
-    assert catalog.is_dir() and not catalog.is_symlink()
+    assert catalog.is_dir() and not linked(catalog)
 
 
 def _worker_only_failure(bin_dir: Path, body: str) -> None:
